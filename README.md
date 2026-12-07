@@ -24,14 +24,16 @@ npm test         # 21 tests, node:test
 
 ## What's on the page
 
-- **Filters:** service, quick ranges (7d / 14d / All), from/to dates, reset. Filters and the chart metric live in the URL, so a view can be bookmarked or shared.
+- **Layout:** a sidebar app shell (Briefing, Trends, Services, Data quality; the active section follows your scroll), a bento grid of cards, and a fleet-health ring showing how many services are stable.
+- **Filters:** service, quick ranges (7D / 14D / 30D), from/to dates, reset. Filters and the chart metric live in the URL, so a view can be bookmarked or shared.
 - **Briefing:** compares the last N days of the selected range with the N days before (N = 7, or half the range if shorter). A service is flagged when its error rate rises ≥ 50% (and by at least 0.1 percentage points, so tiny services don't trigger on noise) or its p95 rises ≥ 50%; 2.5× or more is "worsening fast". **Started** is the first day of the latest unbroken run more than 25% above the service's earlier median.
 - **Cost callout:** a service whose cost per 1M requests is ≥ 3× the median service gets a "worth a look" card. It's informational, not an alarm.
 - **Headline numbers:** error rate and p95 are weighted by requests, so a quiet service can't skew the fleet figure.
 - **Daily chart:** error rate, p95, cost or requests, with crosshair tooltip (mouse and touch), comparison bands, and the start marker when a flagged service is focused. Days with no data are drawn as gaps, not zeros.
 - **Services table:** worst first by default; click a header to sort, search by service or region, click (or Enter on) a row to focus the whole page on that service.
 - **Data quality:** every fix applied to the raw data, limited to the current filter. "How flags are decided" spells out the rules on the page itself.
-- Light and dark themes (follows the system, toggle top right), responsive down to phone width, keyboard-navigable.
+- **Motion:** cards rise in with a stagger, headline numbers count up, chart lines draw in, the health ring fills, segmented controls slide, critical badges pulse, and loading shows shimmer placeholders. All of it is switched off under `prefers-reduced-motion`.
+- Light and dark themes (follows the system, toggle in the sidebar), responsive down to phone width, keyboard-navigable.
 
 ## Rough edges in the data and what I did
 
@@ -76,7 +78,7 @@ No framework on purpose: it keeps "one command to run it" true with nothing to i
 - Profiled the raw file first (field types, counts per service, duplicate keys, per-service distributions) to find the rough edges above before writing the cleaner.
 - Unit tests for each cleaning rule, the aggregation maths, the alert rule, start-date detection and the cost callout, plus tests that run against the real dataset and pin the expected outcome (239 clean rows, exactly the issues above, only `search` flagged, starting Oct 21, only `reports` called out on cost).
 - API tests for filters, validation errors and path traversal.
-- Drove the page end to end in a browser: briefing, Investigate, row focus/unfocus, every sort, search and its empty state, presets, a range ending Oct 14 (correctly "all stable", since search only degrades from Oct 21), an inverted range (error banner), metric switch, tooltip, theme toggle, light/dark and a 375 px phone viewport. That pass caught a real bug: a day whose only cost was the negative one showed as $0 instead of unknown. It's fixed and has a test.
+- Drove the page end to end in a browser: briefing, Investigate, row focus/unfocus, every sort, search and its empty state, presets, a range ending Oct 14 (correctly "all stable", since search only degrades from Oct 21), an inverted range (error banner), metric switch, tooltip, theme toggle, light/dark and a 375 px phone viewport. A second pass after the visual redesign caught the page overflowing to 1017 px on a 390 px phone (the layout grid grew to the table's width instead of letting the table scroll); fixed. That pass caught a real bug: a day whose only cost was the negative one showed as $0 instead of unknown. It's fixed and has a test.
 
 ## What I'd change with more time
 
