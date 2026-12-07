@@ -3,9 +3,9 @@
 A small API and one page for an operations lead who has ten minutes each morning
 and 30 days of usage data for eight services. The page reads top to bottom as a briefing:
 
-1. **What needs me today?** One headline sentence, then a card per problem service: how bad it is, **when it started**, a mini chart, and an *Investigate* button.
-2. **How is the fleet overall?** Error rate, p95 latency, spend (with cost per 1M requests) and requests, each with a 30-day sparkline and the change from the week before.
-3. **Where exactly?** A daily chart with the two compared weeks shaded and the start of the problem marked, and a sortable, searchable table of all services, worst first.
+1. **What needs me today?** One headline sentence under the title, a "What changed?" line under the main chart with an *Investigate* button, and a gradient card per problem: how bad it is (3.3×), **when it started**, and the before/after numbers.
+2. **How is the fleet overall?** Error rate, p95 latency, spend and requests as tabs over a daily bar chart, each with its change from the week before. Side cards show spend by top service, the biggest mover's daily step chart, and requests/errors by weekday.
+3. **Where exactly?** The compared weeks are marked on the chart (hatched = before, solid = last 7 days) with the start of the problem flagged, and a sortable, searchable table of all services, worst first.
 
 On this dataset the first thing you read is:
 
@@ -24,16 +24,16 @@ npm test         # 21 tests, node:test
 
 ## What's on the page
 
-- **Layout:** a sidebar app shell (Briefing, Trends, Services, Data quality; the active section follows your scroll), a bento grid of cards, and a fleet-health ring showing how many services are stable.
-- **Filters:** service, quick ranges (7D / 14D / 30D), from/to dates, reset. Filters and the chart metric live in the URL, so a view can be bookmarked or shared.
+- **Layout:** a framed app with a top pill nav (Overview, Services, Data quality, Method; the active section follows your scroll) and a card grid: main chart, spend, biggest mover, requests and errors dot matrices, and insight cards. The visual direction follows a payments-analytics dashboard shot on Dribbble (hatched vs solid bars, dark active pills, gradient insight cards); the content and charts are built for this brief.
+- **Filters:** service, quick ranges (7D / 14D / 30D), from/to dates, reset. Filters and the chart metric live in the URL, and the link button next to the title copies it, so a view can be shared.
 - **Briefing:** compares the last N days of the selected range with the N days before (N = 7, or half the range if shorter). A service is flagged when its error rate rises ≥ 50% (and by at least 0.1 percentage points, so tiny services don't trigger on noise) or its p95 rises ≥ 50%; 2.5× or more is "worsening fast". **Started** is the first day of the latest unbroken run more than 25% above the service's earlier median.
 - **Cost callout:** a service whose cost per 1M requests is ≥ 3× the median service gets a "worth a look" card. It's informational, not an alarm.
 - **Headline numbers:** error rate and p95 are weighted by requests, so a quiet service can't skew the fleet figure.
-- **Daily chart:** error rate, p95, cost or requests, with crosshair tooltip (mouse and touch), comparison bands, and the start marker when a flagged service is focused. Days with no data are drawn as gaps, not zeros.
+- **Daily chart:** error rate, p95, spend or requests, with a per-day tooltip (mouse and touch), the prior and last windows labelled, and the start marker when a flagged service is focused. Days with no data are left as gaps, not zeros.
 - **Services table:** worst first by default; click a header to sort, search by service or region, click (or Enter on) a row to focus the whole page on that service.
 - **Data quality:** every fix applied to the raw data, limited to the current filter. "How flags are decided" spells out the rules on the page itself.
-- **Motion:** cards rise in with a stagger, headline numbers count up, chart lines draw in, the health ring fills, segmented controls slide, critical badges pulse, and loading shows shimmer placeholders. All of it is switched off under `prefers-reduced-motion`.
-- Light and dark themes (follows the system, toggle in the sidebar), responsive down to phone width, keyboard-navigable.
+- **Motion:** cards rise in with a stagger, numbers count up, bars grow in sequence, the step line draws in, dots pop in, spend bars fill, the nav and range pills slide, insight gradients drift slowly, and loading shows shimmer placeholders. All of it is switched off under `prefers-reduced-motion`.
+- Light and dark themes (follows the system, toggle top right), responsive down to phone width, keyboard-navigable.
 
 ## Rough edges in the data and what I did
 
@@ -78,7 +78,7 @@ No framework on purpose: it keeps "one command to run it" true with nothing to i
 - Profiled the raw file first (field types, counts per service, duplicate keys, per-service distributions) to find the rough edges above before writing the cleaner.
 - Unit tests for each cleaning rule, the aggregation maths, the alert rule, start-date detection and the cost callout, plus tests that run against the real dataset and pin the expected outcome (239 clean rows, exactly the issues above, only `search` flagged, starting Oct 21, only `reports` called out on cost).
 - API tests for filters, validation errors and path traversal.
-- Drove the page end to end in a browser: briefing, Investigate, row focus/unfocus, every sort, search and its empty state, presets, a range ending Oct 14 (correctly "all stable", since search only degrades from Oct 21), an inverted range (error banner), metric switch, tooltip, theme toggle, light/dark and a 375 px phone viewport. That pass caught a real bug: a day whose only cost was the negative one showed as $0 instead of unknown. It's fixed and has a test. A second pass after the visual redesign caught the page overflowing to 1017 px on a 390 px phone (the layout grid grew to the table's width instead of letting the table scroll); also fixed.
+- Drove the page end to end in a browser: briefing, Investigate, row focus/unfocus, every sort, search and its empty state, presets, a range ending Oct 14 (correctly "all stable", since search only degrades from Oct 21), an inverted range (error banner), metric switch, tooltip, theme toggle, light/dark and a 375 px phone viewport. That pass caught a real bug: a day whose only cost was the negative one showed as $0 instead of unknown. It's fixed and has a test. A second pass after the visual redesign caught the page overflowing to 1017 px on a 390 px phone (the layout grid grew to the table's width instead of letting the table scroll); also fixed. A third pass after the Dribbble-style redesign caught the insight cards' label overlapping the big ratio, and the step chart sizing itself before the row reached its final height; both fixed.
 
 ## What I'd change with more time
 
