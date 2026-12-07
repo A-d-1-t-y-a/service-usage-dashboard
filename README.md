@@ -60,6 +60,12 @@ Error rate and p95 are **request-weighted** across services and days, so a quiet
 
 Bad filters (unknown service, malformed date, `from` after `to`) get a `400` with a message, which the page shows.
 
+To check the API after `npm start`, open these URLs in a browser:
+
+- `http://localhost:3000/api/meta` — eight services and the available date span.
+- `http://localhost:3000/api/summary?service=search&from=2026-10-17&to=2026-10-30` — the filtered briefing for search.
+- `http://localhost:3000/api/data-quality` — the recorded cleaning decisions and missing days.
+
 ## Layout
 
 ```
