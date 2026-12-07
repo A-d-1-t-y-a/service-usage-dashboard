@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Service health – morning view</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Service health</h1>
+    <p class="subtitle" id="subtitle">Loading…</p>
+  </header>
+
+  <form class="filters" id="filters" aria-label="Filters">
+    <label>Service
+      <select id="service"><option value="">All services</option></select>
+    </label>
+    <label>From <input type="date" id="from"></label>
+    <label>To <input type="date" id="to"></label>
+    <label class="grow">Search table
+      <input type="search" id="search" placeholder="service or region">
+    </label>
+    <button type="button" id="reset">Reset</button>
+  </form>
+
+  <p class="error" id="error" role="alert" hidden></p>
+
+  <section aria-labelledby="attention-title" class="panel">
+    <h2 id="attention-title">Needs attention</h2>
+    <ul id="alerts" class="alerts"></ul>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Headline numbers"></section>
+
+  <section class="panel" aria-labelledby="chart-title">
+    <div class="panel-head">
+      <h2 id="chart-title">Daily trend</h2>
+      <label>Metric
+        <select id="metric">
+          <option value="errorRate">Error rate</option>
+          <option value="p95Ms">p95 latency</option>
+          <option value="costUsd">Cost</option>
+          <option value="requests">Requests</option>
+        </select>
+      </label>
+    </div>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="table-title">
+    <h2 id="table-title">Services <span class="hint">click a row to focus on it</span></h2>
+    <div class="table-wrap">
+      <table id="services">
+        <thead>
+          <tr>
+            <th scope="col">Status</th>
+            <th scope="col">Service</th>
+            <th scope="col">Region</th>
+            <th scope="col" class="num">Requests</th>
+            <th scope="col" class="num">Error rate</th>
+            <th scope="col">Error rate by day</th>
+            <th scope="col" class="num">p95</th>
+            <th scope="col" class="num">Cost</th>
+            <th scope="col" class="num">$ / 1M req</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <details id="quality">
+      <summary><h2>Data quality</h2> <span id="quality-count" class="hint"></span></summary>
+      <p class="hint">Rows were cleaned before any number on this page was computed. What was changed:</p>
+      <ul id="quality-list" class="quality"></ul>
+    </details>
+  </section>
+
+  <div class="tooltip" id="tooltip" role="status" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>
