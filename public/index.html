@@ -3,80 +3,115 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Service health – morning view</title>
+  <meta name="color-scheme" content="light dark">
+  <title>Service health · morning briefing</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23257de0'/%3E%3Cpolyline points='6,20 12,14 17,18 26,9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
 </head>
 <body>
-  <header>
-    <h1>Service health</h1>
-    <p class="subtitle" id="subtitle">Loading…</p>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>Service health</h1>
+        <p class="muted" id="subtitle">Loading…</p>
+      </div>
+    </div>
+    <button type="button" class="icon-btn" id="theme" aria-label="Switch colour theme"></button>
   </header>
 
-  <form class="filters" id="filters" aria-label="Filters">
-    <label>Service
+  <form class="filterbar" id="filters" aria-label="Filters">
+    <label class="field">
+      <span>Service</span>
       <select id="service"><option value="">All services</option></select>
     </label>
-    <label>From <input type="date" id="from"></label>
-    <label>To <input type="date" id="to"></label>
-    <label class="grow">Search table
-      <input type="search" id="search" placeholder="service or region">
-    </label>
-    <button type="button" id="reset">Reset</button>
+    <div class="field">
+      <span id="range-label">Range</span>
+      <div class="segmented" role="group" aria-labelledby="range-label" id="presets">
+        <button type="button" data-days="7">7d</button>
+        <button type="button" data-days="14">14d</button>
+        <button type="button" data-days="0">All</button>
+      </div>
+    </div>
+    <label class="field"><span>From</span><input type="date" id="from"></label>
+    <label class="field"><span>To</span><input type="date" id="to"></label>
+    <button type="button" class="ghost" id="reset">Reset</button>
   </form>
 
-  <p class="error" id="error" role="alert" hidden></p>
+  <main id="main" aria-busy="true">
+    <p class="banner error" id="error" role="alert" hidden></p>
 
-  <section aria-labelledby="attention-title" class="panel">
-    <h2 id="attention-title">Needs attention</h2>
-    <ul id="alerts" class="alerts"></ul>
-  </section>
+    <section class="briefing" aria-labelledby="headline">
+      <h2 id="headline" class="headline">Loading…</h2>
+      <p class="muted" id="headline-sub"></p>
+      <div class="cards" id="attention"></div>
+    </section>
 
-  <section class="kpis" id="kpis" aria-label="Headline numbers"></section>
+    <section class="kpis" id="kpis" aria-label="Headline numbers"></section>
 
-  <section class="panel" aria-labelledby="chart-title">
-    <div class="panel-head">
-      <h2 id="chart-title">Daily trend</h2>
-      <label>Metric
-        <select id="metric">
-          <option value="errorRate">Error rate</option>
-          <option value="p95Ms">p95 latency</option>
-          <option value="costUsd">Cost</option>
-          <option value="requests">Requests</option>
-        </select>
-      </label>
-    </div>
-    <div class="chart" id="chart"></div>
-  </section>
+    <section class="panel" aria-labelledby="chart-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="chart-title">Daily trend</h2>
+          <p class="muted" id="chart-sub"></p>
+        </div>
+        <div class="segmented" role="tablist" aria-label="Chart metric" id="metric">
+          <button type="button" role="tab" data-metric="errorRate">Error rate</button>
+          <button type="button" role="tab" data-metric="p95Ms">p95</button>
+          <button type="button" role="tab" data-metric="costUsd">Cost</button>
+          <button type="button" role="tab" data-metric="requests">Requests</button>
+        </div>
+      </div>
+      <div class="chart" id="chart"></div>
+    </section>
 
-  <section class="panel" aria-labelledby="table-title">
-    <h2 id="table-title">Services <span class="hint">click a row to focus on it</span></h2>
-    <div class="table-wrap">
-      <table id="services">
-        <thead>
-          <tr>
-            <th scope="col">Status</th>
-            <th scope="col">Service</th>
-            <th scope="col">Region</th>
-            <th scope="col" class="num">Requests</th>
-            <th scope="col" class="num">Error rate</th>
-            <th scope="col">Error rate by day</th>
-            <th scope="col" class="num">p95</th>
-            <th scope="col" class="num">Cost</th>
-            <th scope="col" class="num">$ / 1M req</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </section>
+    <section class="panel" aria-labelledby="table-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="table-title">All services</h2>
+          <p class="muted">Worst first. Click a row to focus the page on that service.</p>
+        </div>
+        <label class="search">
+          <span class="sr-only">Search services</span>
+          <input type="search" id="search" placeholder="Search service or region" autocomplete="off">
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table id="services">
+          <thead><tr></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
 
-  <section class="panel">
-    <details id="quality">
-      <summary><h2>Data quality</h2> <span id="quality-count" class="hint"></span></summary>
-      <p class="hint">Rows were cleaned before any number on this page was computed. What was changed:</p>
-      <ul id="quality-list" class="quality"></ul>
-    </details>
-  </section>
+    <section class="panel" id="quality-panel" aria-labelledby="quality-title">
+      <details id="quality">
+        <summary>
+          <h2 id="quality-title">Data quality</h2>
+          <span class="muted" id="quality-count"></span>
+        </summary>
+        <p class="muted">The raw file had rough edges. Every number on this page is computed after these fixes.</p>
+        <ul id="quality-list" class="quality"></ul>
+      </details>
+    </section>
+
+    <section class="panel method">
+      <details>
+        <summary><h2>How flags are decided</h2></summary>
+        <ul>
+          <li><strong>Worsening:</strong> error rate up ≥ 50% (and by at least 0.1 points), or p95 latency up ≥ 50%, comparing the last 7 days of the range with the 7 days before. Shorter ranges use half the range each side.</li>
+          <li><strong>Worsening fast:</strong> the same, at 2.5× or more.</li>
+          <li><strong>Since:</strong> the start of the latest unbroken run of days more than 25% above the service's earlier median.</li>
+          <li><strong>Cost per request:</strong> a service is called out when its cost per 1M requests is 3× or more the median across services.</li>
+          <li>Error rate and p95 are weighted by requests, so a quiet service can't skew the fleet number.</li>
+        </ul>
+      </details>
+    </section>
+  </main>
 
   <div class="tooltip" id="tooltip" role="status" hidden></div>
   <script src="/app.js"></script>

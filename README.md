@@ -1,11 +1,17 @@
 # Service health – morning dashboard
 
 A small API and one page for an operations lead who has ten minutes each morning
-and 30 days of usage data for eight services. It answers three questions in order:
+and 30 days of usage data for eight services. The page reads top to bottom as a briefing:
 
-1. **Is anything getting worse?** The "Needs attention" panel finds it for you.
-2. **How healthy is the fleet overall?** Four headline numbers: error rate, p95 latency, spend (with cost per 1M requests), requests. Each shows how the last 7 days compare with the 7 days before.
-3. **Where exactly?** A table of services sorted worst-first, with a per-day error-rate sparkline. Click a row to focus the whole page on that service.
+1. **What needs me today?** One headline sentence, then a card per problem service: how bad it is, **when it started**, a mini chart, and an *Investigate* button.
+2. **How is the fleet overall?** Error rate, p95 latency, spend (with cost per 1M requests) and requests, each with a 30-day sparkline and the change from the week before.
+3. **Where exactly?** A daily chart with the two compared weeks shaded and the start of the problem marked, and a sortable, searchable table of all services, worst first.
+
+On this dataset the first thing you read is:
+
+> **1 of 8 services needs attention: search.** p95 latency 336 ms → 1,105 ms (×3.3) and error rate 0.84% → 2.70% (×3.2), started Wed Oct 21.
+
+plus a "worth a look" card: **reports** costs $4,549 per 1M requests, 6.6× the median service.
 
 ## Run it
 
@@ -13,15 +19,19 @@ Needs Node.js 20 or newer. No dependencies to install.
 
 ```
 npm start        # http://localhost:3000  (PORT env var to change)
-npm test         # 17 tests, node:test
+npm test         # 21 tests, node:test
 ```
 
 ## What's on the page
 
-- **Filters:** service, date range (from/to), and a search box that narrows the services table by name or region. Filters live in the URL, so a view can be bookmarked or shared.
-- **Needs attention:** compares the last N days of the selected range with the N days before (N = 7, or half the range if shorter). It flags a service when its error rate rises ≥ 50% (and by at least 0.1 percentage points, so tiny services don't trigger on noise) or its p95 rises ≥ 50%. A rise of 2.5× or more is "worsening fast". On this dataset it flags **search**: error rate 0.84% → 2.70% and p95 336 ms → 1105 ms over the last week.
-- **Daily trend chart:** error rate, p95, cost or requests per day for the current filter, with a hover tooltip.
-- **Data quality:** what was changed in the data before any number was computed, limited to the current filter.
+- **Filters:** service, quick ranges (7d / 14d / All), from/to dates, reset. Filters and the chart metric live in the URL, so a view can be bookmarked or shared.
+- **Briefing:** compares the last N days of the selected range with the N days before (N = 7, or half the range if shorter). A service is flagged when its error rate rises ≥ 50% (and by at least 0.1 percentage points, so tiny services don't trigger on noise) or its p95 rises ≥ 50%; 2.5× or more is "worsening fast". **Started** is the first day of the latest unbroken run more than 25% above the service's earlier median.
+- **Cost callout:** a service whose cost per 1M requests is ≥ 3× the median service gets a "worth a look" card. It's informational, not an alarm.
+- **Headline numbers:** error rate and p95 are weighted by requests, so a quiet service can't skew the fleet figure.
+- **Daily chart:** error rate, p95, cost or requests, with crosshair tooltip (mouse and touch), comparison bands, and the start marker when a flagged service is focused. Days with no data are drawn as gaps, not zeros.
+- **Services table:** worst first by default; click a header to sort, search by service or region, click (or Enter on) a row to focus the whole page on that service.
+- **Data quality:** every fix applied to the raw data, limited to the current filter. "How flags are decided" spells out the rules on the page itself.
+- Light and dark themes (follows the system, toggle top right), responsive down to phone width, keyboard-navigable.
 
 ## Rough edges in the data and what I did
 
@@ -42,7 +52,7 @@ Error rate and p95 are **request-weighted** across services and days, so a quiet
 | Endpoint | Returns |
 |---|---|
 | `GET /api/meta` | service list and the date span |
-| `GET /api/summary?service=&from=&to=` | totals, 7-day trend, per-service rows, alerts, daily series, relevant data-quality issues |
+| `GET /api/summary?service=&from=&to=` | totals, 7-day trend, per-service rows, alerts (with start date), cost callouts, daily series, relevant data-quality issues |
 | `GET /api/usage?service=&from=&to=` | cleaned rows |
 | `GET /api/data-quality` | every cleaning decision |
 
@@ -64,10 +74,10 @@ No framework on purpose: it keeps "one command to run it" true with nothing to i
 ## How I checked it
 
 - Profiled the raw file first (field types, counts per service, duplicate keys, per-service distributions) to find the rough edges above before writing the cleaner.
-- Unit tests for each cleaning rule, the aggregation maths and the alert rule, plus tests that run against the real dataset and pin the expected outcome (239 clean rows, exactly the issues above, only `search` flagged).
+- Unit tests for each cleaning rule, the aggregation maths, the alert rule, start-date detection and the cost callout, plus tests that run against the real dataset and pin the expected outcome (239 clean rows, exactly the issues above, only `search` flagged, starting Oct 21, only `reports` called out on cost).
 - API tests for filters, validation errors and path traversal.
-- Opened the page and clicked through: service focus, date ranges (a range ending 10-14 correctly shows no alerts, since search only degrades after ~10-20), metric switch, tooltip, invalid range error.
+- Drove the page end to end in a browser: briefing, Investigate, row focus/unfocus, every sort, search and its empty state, presets, a range ending Oct 14 (correctly "all stable", since search only degrades from Oct 21), an inverted range (error banner), metric switch, tooltip, theme toggle, light/dark and a 375 px phone viewport. That pass caught a real bug: a day whose only cost was the negative one showed as $0 instead of unknown. It's fixed and has a test.
 
 ## What I'd change with more time
 
-The alert rule is a fixed "last 7 days vs previous 7" threshold. It catches search's slow slide, but it would miss a one-day spike and could fire on a weekly traffic pattern. I'd replace it with a per-service baseline (for example a rolling median and MAD) so each service is judged against its own normal, and show *when* the change started rather than just that it happened.
+The "worse" rule is a fixed comparison: last 7 days vs the 7 before, with set thresholds. It finds search's slide, but it would miss a one-day spike, could fire on a weekly traffic pattern, and treats every service the same. I'd judge each service against its own normal instead (a rolling median and MAD per service and metric, weekday-aware once there's more than a month of history) and rank alerts by impact (affected requests or spend), not just by ratio.
